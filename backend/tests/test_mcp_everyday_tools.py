@@ -25,6 +25,10 @@ EXTERNAL_ONLY = {
     "propose_create_transfer",
     "propose_update_category",
     "propose_delete_category",
+    "propose_link_reimbursement",
+    "propose_split_transaction",
+    "propose_record_settlement",
+    "propose_delete_settlement",
 }
 
 
@@ -126,7 +130,9 @@ async def test_a_viewer_previews_but_cannot_apply(session, ctx, cash, test_user,
 def test_destructive_tools_are_not_marked_additive():
     hints = {t["name"]: t["annotations"] for t in list_tools(external=True)}
     for name in ("propose_delete_transactions", "propose_delete_category",
-                 "propose_update_category", "propose_save_receipt"):
+                 "propose_update_category", "propose_save_receipt",
+                 "propose_link_reimbursement", "propose_split_transaction",
+                 "propose_delete_settlement"):
         assert "destructiveHint" not in hints[name]
 
 

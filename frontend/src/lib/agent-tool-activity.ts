@@ -40,6 +40,8 @@ const BY_WORD: [string, ToolActivity][] = [
   ['categor', 'categories'],
   ['group', 'groups'],
   ['account', 'accounts'],
+  ['card_bill', 'accounts'],
+  ['reimbursement', 'transactions'],
   ['transaction', 'transactions'],
   ['aggregate', 'reports'],
   ['cash_flow', 'reports'],

@@ -13,6 +13,8 @@ describe('toolActivity', () => {
     ['securo__list_transfer_candidates', 'transfers'],
     ['securo__get_budget_vs_actual', 'budgets'],
     ['securo__list_group_settlements', 'groups'],
+    ['securo__list_card_bills', 'accounts'],
+    ['securo__list_reimbursement_candidates', 'transactions'],
     ['securo__get_cash_flow', 'reports'],
     ['securo__get_net_worth', 'reports'],
     ['securo__aggregate', 'reports'],

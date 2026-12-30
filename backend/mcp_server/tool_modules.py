@@ -42,6 +42,9 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "list_groups": ModuleId.SPLIT_GROUPS,
     "get_group_balances": ModuleId.SPLIT_GROUPS,
     "list_group_settlements": ModuleId.SPLIT_GROUPS,
+    "propose_split_transaction": ModuleId.SPLIT_GROUPS,
+    "propose_record_settlement": ModuleId.SPLIT_GROUPS,
+    "propose_delete_settlement": ModuleId.SPLIT_GROUPS,
     # Assets
     "list_assets": ModuleId.ASSETS,
     "list_asset_transactions": ModuleId.ASSETS,
