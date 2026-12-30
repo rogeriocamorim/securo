@@ -175,6 +175,7 @@ ADDITIVE_PROPOSALS = frozenset(
         "propose_create_transaction",
         "propose_create_transactions",
         "propose_create_transfer",
+        "propose_record_asset_income",
         "propose_record_settlement",
     }
 )

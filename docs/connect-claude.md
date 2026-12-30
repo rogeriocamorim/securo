@@ -76,6 +76,8 @@ Leave out `--allow-http` with an `https://` address. `mcp-remote` is a third-par
 - "How much is my Visa bill, and when is it due?"
 - "The shoe store refunded me 80. Link it to the purchase."
 - "Split last night's dinner with Ana and Bob", then "Ana paid me her part."
+- "I bought 10 MSFT at 410 yesterday, record it." Securo only keeps the record: it never places orders.
+- "How much did I get in dividends this year?"
 - Attach a photo of a receipt: "Save this, I paid with my Visa."
 
 For a receipt, Claude reads the items, matches each to one of your categories or proposes a new one, and shows you the result. After your yes, Securo saves one expense divided across those categories. If the bank already imported the purchase, Claude can divide that entry instead of adding a second one. The photo itself is not stored in Securo.

@@ -29,6 +29,9 @@ EXTERNAL_ONLY = {
     "propose_split_transaction",
     "propose_record_settlement",
     "propose_delete_settlement",
+    "propose_record_asset_trade",
+    "propose_record_asset_income",
+    "propose_link_asset_income",
 }
 
 
@@ -132,7 +135,8 @@ def test_destructive_tools_are_not_marked_additive():
     for name in ("propose_delete_transactions", "propose_delete_category",
                  "propose_update_category", "propose_save_receipt",
                  "propose_link_reimbursement", "propose_split_transaction",
-                 "propose_delete_settlement"):
+                 "propose_delete_settlement", "propose_record_asset_trade",
+                 "propose_link_asset_income"):
         assert "destructiveHint" not in hints[name]
 
 

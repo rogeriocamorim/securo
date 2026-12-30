@@ -19,7 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_timezone, app_today
@@ -656,18 +656,14 @@ def _validate(
         )
 
 
-async def add_transaction(
-    session: AsyncSession,
-    asset_id: uuid.UUID,
+def build_entry(
+    asset: Asset,
     workspace_id: uuid.UUID,
+    ledger: list[AssetTransaction],
     data: AssetTransactionCreate,
-    *,
-    answers: Optional[AssetSplitSuggestion] = None,
-) -> Optional[AssetRead]:
-    """Record an entry. `answers` is the split suggestion this one confirms."""
-    asset = await _lock_asset(session, asset_id, workspace_id)
-    if asset is None:
-        return None
+) -> AssetTransaction:
+    """The entry `data` adds to `ledger`, once it passes every rule of the
+    ledger. Not saved: a preview runs the same checks as the save."""
     is_split = data.kind == "split"
     # Only a trade is rounded: a split must state no quantity at all, and that
     # is a fact about what was entered. Rounding a tiny nonzero quantity
@@ -698,13 +694,28 @@ async def add_transaction(
         new_units=data.new_units,
         created_at=datetime.now(timezone.utc),
     )
-    ledger = await _load_txs(session, asset.id)
     if is_split:
         _raise_if_nothing_held_before(ledger, data.date)
     if data.kind in ("sell", "split"):
         # A reverse split can leave a later sell short of units, like a sell can.
         _raise_if_oversell(ledger + [new_tx])
     _raise_if_too_large_to_store(ledger + [new_tx], asset)
+    return new_tx
+
+
+async def add_transaction(
+    session: AsyncSession,
+    asset_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    data: AssetTransactionCreate,
+    *,
+    answers: Optional[AssetSplitSuggestion] = None,
+) -> Optional[AssetRead]:
+    """Record an entry. `answers` is the split suggestion this one confirms."""
+    asset = await _lock_asset(session, asset_id, workspace_id)
+    if asset is None:
+        return None
+    new_tx = build_entry(asset, workspace_id, await _load_txs(session, asset.id), data)
     session.add(new_tx)
     await session.flush()
     if answers is not None:
@@ -872,6 +883,17 @@ def _holding_to_buy_into(matches: list[Asset], ticker: str) -> Optional[Asset]:
     return None
 
 
+def holdings_of_ticker(workspace_id: uuid.UUID, ticker: str) -> Select[tuple[Asset]]:
+    """The holdings a buy of `ticker` could go to, in any wallet."""
+    return select(Asset).where(
+        Asset.workspace_id == workspace_id,
+        Asset.ticker == ticker,
+        Asset.valuation_method == "market_price",
+        # An archived holding is put away: a buy never lands in it.
+        Asset.is_archived.is_(False),
+    )
+
+
 async def buy_into_holding(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -888,15 +910,8 @@ async def buy_into_holding(
     ticker = data.ticker.upper()
 
     result = await session.execute(
-        select(Asset)
-        .where(
-            Asset.workspace_id == workspace_id,
-            Asset.ticker == ticker,
-            Asset.valuation_method == "market_price",
-            Asset.group_id == data.group_id,
-            # An archived holding is put away: a buy never lands in it.
-            Asset.is_archived.is_(False),
-        )
+        holdings_of_ticker(workspace_id, ticker)
+        .where(Asset.group_id == data.group_id)
         # Locked like the other ledger writes: its units are read below and
         # written after the quote lookup. By id, like the order import, so two
         # writers matching the same holdings never take them in opposite order.

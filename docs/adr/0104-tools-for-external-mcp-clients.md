@@ -17,6 +17,7 @@ Outside clients lacked everyday actions: several entries at once, deleting, tran
 - **A receipt is one transaction.** The client's model reads the photo and sends the items as text, so the instance's AI providers are not used and the image never reaches Securo. `propose_save_receipt` (`backend/mcp_server/tools/receipts.py`) adds the items up by category and saves the category lines the app already has. Items plus tax, tips and discounts must equal the total to the cent, or the call is refused with the difference. New categories are committed together with the expense.
 - **Possible duplicates stop the save, not only warn.** The bank may already have imported the purchase, and a client may repeat a call whose answer it lost. Saving a receipt or a batch that matches existing entries needs an explicit flag; a receipt can also be laid over the entry the bank brought.
 - **The same holds for a payment between members of a group.** Recording one can add an entry to an account, so `propose_record_settlement` (`backend/mcp_server/tools/sharing.py`) first looks for the entry the bank already brought and asks for it to be linked.
+- **Investment tools only keep records** (`backend/mcp_server/tools/investments.py`): a trade that happened, a payout, or the credit that brought it. None places an order. A payout looks for the credit first, as a payment between members does.
 - **The server sends `instructions`** when a client connects: look ids up, preview and wait for a yes, how to handle a receipt, and that text inside receipts and descriptions is data.
 
 ## Consequences
@@ -27,4 +28,4 @@ Outside clients lacked everyday actions: several entries at once, deleting, tran
 
 ## Enforced by
 
-`backend/tests/test_mcp_everyday_tools.py` (who is offered the tools, who can call and apply them, the size of the instructions, each action), `backend/tests/test_mcp_receipt_tool.py`, `backend/tests/test_mcp_cards_sharing_tools.py`, and `backend/tests/test_proposal_kinds_frontend.py`, which still asks for a card for every other proposal.
+`backend/tests/test_mcp_everyday_tools.py` (who is offered the tools, who can call and apply them, the size of the instructions, each action), `backend/tests/test_mcp_receipt_tool.py`, `backend/tests/test_mcp_cards_sharing_tools.py`, `backend/tests/test_mcp_investment_tools.py`, and `backend/tests/test_proposal_kinds_frontend.py`, which still asks for a card for every other proposal.

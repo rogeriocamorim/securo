@@ -343,7 +343,7 @@ async def get_portfolio_performance(
         "single day alone holds more than 500 matching rows, the rest of "
         "that day cannot be listed. Dividends and staking rewards are "
         "NOT here: the ledger only records buys, sells and splits, and any other "
-        "`kind` is rejected. For the resulting position and cost basis use "
+        "`kind` is rejected; get_asset_income_summary has what holdings paid. For the resulting position and cost basis use "
         "list_assets."
     ),
     parameters={
