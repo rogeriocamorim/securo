@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { agents } from '@/lib/api'
 
 type Snippet = { label: string; value: string }
-type ClientId = 'claude' | 'openai'
+type ClientId = 'claudeCode' | 'claudeDesktop' | 'cursor' | 'openai'
 
 function CopyButton({ value }: { value: string }) {
   const { t } = useTranslation()
@@ -48,8 +48,36 @@ function CodeBlock({ value }: { value: string }) {
 // Builds the per-client integration snippet. Kept as a function so the
 // shapes stay co-located with their labels and easy to extend.
 function clientConfigFor(client: ClientId, url: string, token: string): string {
-  if (client === 'claude') {
-    // Works for Claude Desktop, Claude Code (.mcp.json), and Cursor.
+  if (client === 'claudeCode') {
+    return `claude mcp add --transport http securo ${url} --header "Authorization: Bearer ${token}"`
+  }
+  if (client === 'claudeDesktop') {
+    // Its config file only starts local commands, and its remote connectors
+    // call from Anthropic's cloud, which can't reach a private address: the
+    // mcp-remote bridge runs on the person's computer. The token goes through
+    // `env` because Claude Desktop on Windows breaks arguments with spaces.
+    return JSON.stringify(
+      {
+        mcpServers: {
+          securo: {
+            command: 'npx',
+            args: [
+              '-y',
+              'mcp-remote',
+              url,
+              ...(url.startsWith('http://') ? ['--allow-http'] : []),
+              '--header',
+              'Authorization:${AUTH_HEADER}',
+            ],
+            env: { AUTH_HEADER: `Bearer ${token}` },
+          },
+        },
+      },
+      null,
+      2,
+    )
+  }
+  if (client === 'cursor') {
     return JSON.stringify(
       {
         mcpServers: {
@@ -83,7 +111,7 @@ export function McpExternalPanel() {
   const { t } = useTranslation()
   const { data: info } = useQuery({ queryKey: ['agents-info'], queryFn: () => agents.info() })
   const [result, setResult] = useState<{ token: string; expiresInDays: number } | null>(null)
-  const [client, setClient] = useState<ClientId>('claude')
+  const [client, setClient] = useState<ClientId>('claudeCode')
 
   const mintMut = useMutation({
     mutationFn: () => agents.mcpTokens.create(),
@@ -116,7 +144,9 @@ export function McpExternalPanel() {
     : []
 
   const clientTabs: { id: ClientId; label: string }[] = [
-    { id: 'claude', label: t('agents.mcpExternal.clients.claude', 'Claude Desktop / Code / Cursor') },
+    { id: 'claudeCode', label: t('agents.mcpExternal.clients.claudeCode') },
+    { id: 'claudeDesktop', label: t('agents.mcpExternal.clients.claudeDesktop') },
+    { id: 'cursor', label: t('agents.mcpExternal.clients.cursor') },
     { id: 'openai', label: t('agents.mcpExternal.clients.openai', 'OpenAI Responses API') },
   ]
 
@@ -173,7 +203,7 @@ export function McpExternalPanel() {
                 {t('agents.mcpExternal.snippets.clientConfig', 'Client integration')}
               </div>
               <Tabs value={client} onValueChange={(v) => setClient(v as ClientId)}>
-                <TabsList className="h-8">
+                <TabsList className="h-auto min-h-8 flex-wrap justify-start">
                   {clientTabs.map((tab) => (
                     <TabsTrigger key={tab.id} value={tab.id} className="text-xs px-2.5 py-1">
                       {tab.label}

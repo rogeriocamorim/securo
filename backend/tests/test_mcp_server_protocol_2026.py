@@ -115,7 +115,7 @@ async def test_modern_tools_list_carries_result_type_caching_and_server_info(tes
     result = r.json()["result"]
     assert result["resultType"] == "complete"
     assert result["ttlMs"] >= 0
-    assert result["cacheScope"] == "public", "the tool set is identical for every caller"
+    assert result["cacheScope"] == "private", "external tokens are offered more tools"
     assert result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "securo-builtin"
     assert len(result["tools"]) > 0
 

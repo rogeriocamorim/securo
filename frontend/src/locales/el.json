@@ -4120,7 +4120,9 @@
         "clientConfig": "Ενσωμάτωση πελάτη"
       },
       "clients": {
-        "claude": "Claude Desktop / Code / Cursor",
+        "claudeCode": "Claude Code",
+        "claudeDesktop": "Claude Desktop",
+        "cursor": "Cursor",
         "openai": "OpenAI Responses API"
       }
     },

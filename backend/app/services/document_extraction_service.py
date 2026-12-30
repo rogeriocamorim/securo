@@ -417,14 +417,16 @@ async def require_statement_ready(
 
 # --- Receipts --------------------------------------------------------------
 
+def receipt_window(receipt_day: date) -> tuple[date, date]:
+    """The days a receipt's transaction may be dated. A card purchase usually
+    posts a few days after the receipt's date, so the window leans forward."""
+    return receipt_day - timedelta(days=3), receipt_day + timedelta(days=10)
+
+
 async def receipt_matches(
     session: AsyncSession, workspace_id: uuid.UUID, extraction: DocumentExtraction, limit: int = 5
 ) -> list[dict[str, Any]]:
-    """Transactions that may be this receipt: same amount, close in time.
-
-    A card purchase usually posts a few days after the receipt's date, so the
-    window leans forward.
-    """
+    """Transactions that may be this receipt: same amount, close in time."""
     result = extraction.result or {}
     if not result.get("total"):
         return []
@@ -441,10 +443,8 @@ async def receipt_matches(
     )
     receipt_day = date.fromisoformat(result["date"]) if result.get("date") else None
     if receipt_day is not None:
-        statement = statement.where(
-            Transaction.date >= receipt_day - timedelta(days=3),
-            Transaction.date <= receipt_day + timedelta(days=10),
-        )
+        first, last = receipt_window(receipt_day)
+        statement = statement.where(Transaction.date >= first, Transaction.date <= last)
     rows = (await session.execute(statement.order_by(Transaction.date.desc()).limit(50))).all()
 
     attachment_counts: dict[uuid.UUID, int] = {}

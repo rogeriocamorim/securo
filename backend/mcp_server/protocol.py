@@ -58,11 +58,12 @@ HEADER_MISMATCH = -32020
 UNSUPPORTED_PROTOCOL_VERSION = -32022
 
 # Caching hints required on `server/discover` and `tools/list`. The tool set
-# is fixed per deploy and identical for every caller, so it is `public`; five
+# is fixed per deploy but external tokens see more of it than the in-app
+# runtime does (`external_only`, ADR 0104), so it is `private`; five
 # minutes keeps a client from re-listing on every turn without pinning a
 # stale list across a release for long.
 LIST_TTL_MS = 300_000
-LIST_CACHE_SCOPE = "public"
+LIST_CACHE_SCOPE = "private"
 
 _BASE64_SENTINEL = re.compile(r"^=\?base64\?(?P<body>.*)\?=$", re.DOTALL)
 # RFC 9110 field-value characters: visible ASCII, space, horizontal tab.
@@ -172,6 +173,8 @@ ADDITIVE_PROPOSALS = frozenset(
         "propose_create_payee_rule",
         "propose_create_recurring_transaction",
         "propose_create_transaction",
+        "propose_create_transactions",
+        "propose_create_transfer",
     }
 )
 

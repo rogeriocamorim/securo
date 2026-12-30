@@ -197,10 +197,17 @@ async def create_category(
     workspace_id: uuid.UUID,
     user_id: uuid.UUID,
     data: CategoryCreate,
+    *,
+    commit: bool = True,
 ) -> Category:
+    """`commit=False` leaves the category to the caller's commit, for one that
+    saves it together with the entry that needs it."""
     await _ensure_group_in_workspace(session, workspace_id, data.group_id)
     category = Category(user_id=user_id, workspace_id=workspace_id, **data.model_dump())
     session.add(category)
+    if not commit:
+        await session.flush()
+        return category
     await session.commit()
     await session.refresh(category)
     return category

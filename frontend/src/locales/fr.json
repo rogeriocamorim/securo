@@ -4139,7 +4139,9 @@
         "clientConfig": "Intégration client"
       },
       "clients": {
-        "claude": "Claude Desktop / Code / Cursor",
+        "claudeCode": "Claude Code",
+        "claudeDesktop": "Claude Desktop",
+        "cursor": "Cursor",
         "openai": "API Responses d'OpenAI"
       }
     },

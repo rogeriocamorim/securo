@@ -21,11 +21,12 @@ KINDS_FILE = (
 
 
 def _backend_kinds() -> dict[str, set[str]]:
-    """{tool name: the kinds its handler spells out}, for every proposal tool."""
+    """{tool name: the kinds its handler spells out}, for every proposal tool the
+    in-app chat can call. External-only ones (ADR 0104) never reach a card."""
     return {
         name: set(re.findall(r'"kind": "(\w+)"', inspect.getsource(tool.handler)))
         for name, tool in REGISTRY.items()
-        if tool.is_proposal
+        if tool.is_proposal and not tool.external_only
     }
 
 

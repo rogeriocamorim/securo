@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
+from app.core.money import MAX_MONEY_AMOUNT
 from mcp_server.registry import ToolInputError
 
 
@@ -42,6 +43,25 @@ def parse_date(v: Any) -> Optional[date]:
     if isinstance(v, datetime):
         return v.date()
     return date.fromisoformat(str(v))
+
+
+def parse_money(v: Any, *, field: str, signed: bool = False) -> Decimal:
+    """An amount in whole cents, as the columns store it. Finer ones are
+    refused rather than rounded: the parts of a total would stop adding up.
+    Only a `signed` amount (a discount) may be zero or negative."""
+    try:
+        amount = Decimal(str(v))
+    except InvalidOperation as exc:
+        raise ToolInputError(f"{field} must be a number") from exc
+    if isinstance(v, bool) or not amount.is_finite():
+        raise ToolInputError(f"{field} must be a number")
+    if abs(amount) > MAX_MONEY_AMOUNT:
+        raise ToolInputError(f"{field} is too large")
+    if not signed and amount <= 0:
+        raise ToolInputError(f"{field} must be greater than zero")
+    if amount != amount.quantize(Decimal("0.01")):
+        raise ToolInputError(f"{field} must have at most 2 decimals")
+    return amount.quantize(Decimal("0.01"))
 
 
 def parse_uuid(v: Any) -> Optional[uuid.UUID]:

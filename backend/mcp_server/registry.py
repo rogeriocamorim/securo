@@ -35,6 +35,9 @@ class ToolSpec:
     # frontend asks the user to confirm before applying. Drives UI hints.
     is_proposal: bool = False
     tags: list[str] = field(default_factory=list)
+    # Offered only to external tokens (ADR 0104): the in-app chat has no card
+    # to confirm these with, so its runtime neither sees nor can call them.
+    external_only: bool = False
 
 
 REGISTRY: dict[str, ToolSpec] = {}
@@ -47,6 +50,7 @@ def tool(
     parameters: dict[str, Any],
     is_proposal: bool = False,
     tags: list[str] | None = None,
+    external_only: bool = False,
 ) -> Callable[[ToolHandler], ToolHandler]:
     """Decorator. The handler must be an async function with signature
     `async def handler(session: AsyncSession, ctx: CallContext, **kwargs)`.
@@ -61,14 +65,16 @@ def tool(
             handler=fn,
             is_proposal=is_proposal,
             tags=list(tags or []),
+            external_only=external_only,
         )
         return fn
     return deco
 
 
-def list_tools(*, legacy: bool = True) -> list[dict[str, Any]]:
+def list_tools(*, legacy: bool = True, external: bool = False) -> list[dict[str, Any]]:
     """MCP tool list payload, in registration order (the spec asks for a
-    deterministic order so clients can cache the list).
+    deterministic order so clients can cache the list). `external` is the
+    caller's: tools marked `external_only` are listed for nobody else.
 
     Securo's per-tool extras travel under a vendor-prefixed `_meta` key, the
     place the spec gives them. Legacy responses also keep the old top-level
@@ -80,6 +86,8 @@ def list_tools(*, legacy: bool = True) -> list[dict[str, Any]]:
 
     out: list[dict[str, Any]] = []
     for s in REGISTRY.values():
+        if s.external_only and not external:
+            continue
         extras = {"is_proposal": s.is_proposal, "tags": s.tags}
         item: dict[str, Any] = {
             "name": s.name,
@@ -125,6 +133,8 @@ async def call_tool(
     # Membership and role are re-read on every call: the token alone does
     # not prove the user still belongs to the workspace it names.
     workspace_id = await authorize_call(session, ctx)
+    if spec.external_only and not ctx.external:
+        raise ToolAccessDenied("This tool is only available to external MCP clients.")
     await _require_tool_module(session, workspace_id, name)
     if ctx.external and (arguments or {}).get("apply") and not ctx.can_write:
         if ctx.suspended:

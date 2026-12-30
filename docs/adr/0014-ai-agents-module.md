@@ -19,6 +19,7 @@ Talking to your finances through an LLM is useful to some people and unwanted by
 
 - Extended by [0037](0037-document-reading.md): document reading uses the same LLM connections, one picked per workspace.
 - Extended by [0069](0069-mcp-servers-for-the-agents.md): a workspace adds MCP servers of its own, by hand or through a plugin, sent only what was configured for them.
+- Extended by [0104](0104-tools-for-external-mcp-clients.md): some tools are offered only to external MCP clients.
 
 ## Consequences
 
